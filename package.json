@@ -1,0 +1,18 @@
+{
+  "name": "wwatch-balance",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Poll an Ethereum address balance over JSON-RPC and log deltas.",
+  "author": "Owen R.",
+  "bin": {
+    "wwatch": "./src/cli.ts"
+  },
+  "scripts": {
+    "start": "node --experimental-strip-types src/cli.ts",
+    "test": "node --experimental-strip-types --test tests/"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}
