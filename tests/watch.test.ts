@@ -3,11 +3,15 @@ import assert from "node:assert/strict";
 
 import { parseArgs } from "../src/cli.ts";
 import { diffSamples, formatWei } from "../src/watch.ts";
-import { getBalance, parseHexQuantity, type FetchLike } from "../src/rpc.ts";
+import { getBalance, parseHexQuantity, RpcError, type FetchLike } from "../src/rpc.ts";
 
 test("parseHexQuantity reads wei values", () => {
   assert.equal(parseHexQuantity("0x0"), 0n);
   assert.equal(parseHexQuantity("0xde0b6b3a7640000"), 1000000000000000000n);
+});
+
+test("parseHexQuantity rejects non hex input", () => {
+  assert.throws(() => parseHexQuantity("0xzz"), /invalid hex quantity/);
 });
 
 test("formatWei keeps meaningful decimals", () => {
@@ -35,6 +39,27 @@ test("getBalance asks for the latest block", async () => {
   };
   assert.equal(await getBalance(fetchImpl, "http://localhost:8545", "0xabc"), 16n);
   assert.deepEqual(seen[0], ["0xabc", "latest"]);
+});
+
+test("getBalance maps rpc errors to RpcError", async () => {
+  const fetchImpl: FetchLike = async () => ({
+    ok: true,
+    status: 200,
+    json: async () => ({ error: { code: -32000, message: "header not found" } }),
+  });
+  await assert.rejects(
+    () => getBalance(fetchImpl, "http://localhost:8545", "0xabc"),
+    (error: unknown) => {
+      assert.ok(error instanceof RpcError);
+      assert.equal(error.code, -32000);
+      return true;
+    },
+  );
+});
+
+test("getBalance rejects on http failure", async () => {
+  const fetchImpl: FetchLike = async () => ({ ok: false, status: 503, json: async () => ({}) });
+  await assert.rejects(() => getBalance(fetchImpl, "http://localhost:8545", "0xabc"), /http 503/);
 });
 
 test("parseArgs fills defaults", () => {
